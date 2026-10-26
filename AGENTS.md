@@ -1,0 +1,48 @@
+# RingDingDing - Project Knowledge & Instructions
+
+## Core Objective
+Autonomous Ring camera POC in Node.js (ESM) + TypeScript using `ring-client-api`.
+Goal:
+- Run single entrypoint `make dev` (`src/index.ts`) to listen to camera events (motion, ding) and automatically record live video clips to disk (`output/recordings/`).
+- All other experimental features (web viewer, manual record CLI, continuous segmented stream) have been removed.
+
+## Subscription & Recording Strategy (PERMANENT INVARIANT)
+
+### Exclusive Live Recording (`RECORDING_MODE=live`)
+- **No subscription**: The system is designed to operate 100% free and permanently without any paid Ring Protect subscription.
+- **No cloud dependency**: Cloud recording download (`getRecordingUrl`) is completely stripped.
+- **Why no pre-roll (10s before event)?**:
+  - The camera ("Jardin", `cocoa_camera`) is battery-powered (`operatingOnBattery: true`).
+  - To buffer the 10s preceding an event without cloud, a continuous 24/7 SIP stream to local RAM buffer would be required.
+  - A continuous stream drains the camera battery in ~3-4 hours and triggers Ring SIP server timeouts.
+  - Therefore, recording triggers **immediately upon event push notification** (`PushNotificationAction.Motion` or `Ding`).
+  - Expected latency: ~2-3 seconds between motion onset and video capture start.
+
+### Live Transcoding Standard
+- Do NOT use `camera.recordToFile()` directly because it uses `-vcodec copy` from RTP packets, which starts mid-GOP and causes macroblock corruption/green glitch on leading frames.
+- Always transcode through `camera.streamVideo({ video: ["-vcodec", "libx264", "-preset", "veryfast", "-tune", "zerolatency"], output: ["-t", duration, "-y", outputPath] })`.
+- File naming format: `output/recordings/YYYY-MM-DD_HH-mm-ss_<camera>_<action>.mp4`.
+- Concurrency: Ring hardware supports only ONE active SIP live stream per camera at any time. The `activeRecordings` Set prevents session collisions.
+
+### Configuration (`.env`)
+- `RECORDINGS_DIR`: Target path for video files (default: `./output/recordings`). Configure via `make select-disk`.
+- `MIN_FREE_DISK_GB`: Minimum free disk space in GB before automated FIFO retention deletes oldest clips (default: `5`).
+- `HEALTH_PORT`: HTTP port for `/health` endpoint (default: `3000`, `0` to disable).
+- `RECORD_DURATION`: Clip duration in seconds for live stream recordings (default: `20`).
+- `DEBUG`: Must include `ring*` (`DEBUG=ring*`) so `ring-client-api` and ffmpeg errors are visible in console.
+
+## Storage & Raspberry Pi Operations
+- **Interactive Drive Selection**: `make select-disk` discovers mounted USB/block storage, verifies write access, and writes `RECORDINGS_DIR` to `.env`.
+- **Startup Storage Probe**: `src/storage.ts::assertStorageAvailable` verifies path write access and tests capacity before initializing RingApi. Fails immediately if unwritable or <100MB free.
+- **Automated FIFO Retention**: `src/storage.ts::cleanOldRecordings` scans for `.mp4` clips, sorts ascending by modification time, and prunes oldest clips until free space exceeds `MIN_FREE_DISK_GB`. Invoked before each live recording and every 10 minutes.
+- **Health Check (`/health`)**: `src/health.ts` exposes real-time JSON metrics (`ringConnected`, `uptimeSeconds`, `storage` free/total, `cameras`, `activeRecordingsCount`). Returns 200 (`status: "ok"`) or 503 (`status: "degraded"` if disconnected or <1GB free).
+
+## Architecture & Key Files
+- `src/index.ts`: Application entry point. Validates storage on startup, launches health server, initializes RingApi, starts event listener and 10-minute cleanup timer.
+- `src/events.ts`: Central event listener & recorder. Triggers disk retention, handles push notifications, and records live video to `RECORDINGS_DIR`.
+- `src/storage.ts`: Disk space metrics via native `statfs`, startup write probe, and FIFO old clip retention.
+- `src/health.ts`: Zero-dependency HTTP server reporting daemon and Ring API health.
+- `scripts/selectDisk.ts`: Interactive CLI to list mounted storage drives and configure `RECORDINGS_DIR`.
+- `src/ringClient.ts`: RingApi instance factory wiring auto-refresh token persistence.
+- `src/config.ts`: Handles `.env` loading and rewrites rotated refresh tokens via `persistRefreshToken`.
+- `src/logger.ts`: Timestamped logging to console and `logs/events.log`.
