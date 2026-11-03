@@ -7,10 +7,10 @@
   resolved "https://registry.yarnpkg.com/@babel/runtime/-/runtime-7.29.7.tgz#12022450c45a4da6d8d8287b18a4ff2ddb23f768"
   integrity sha512-Nq8OhGWiZIZGV6hLHoyAKLLcJihP/xFeBMGJoUrxTX2psI8dCifzLhZISFb+VWS3wFMRDmCGw5R+dOySCqPLhw==
 
-"@eneris/push-receiver@4.3.0":
-  version "4.3.0"
-  resolved "https://registry.yarnpkg.com/@eneris/push-receiver/-/push-receiver-4.3.0.tgz#3f897f37ecc43b72fc4705cd6d7a9696b7573101"
-  integrity sha512-COn7fZIh1P+3FYEpE87E2KoACW/gYTxwURykYqQ1lKMO1O/vdfrWP4ECsew/Kto9Mec34J46hvD5I/2nNa8kfA==
+"@eneris/push-receiver@4.3.0", "@eneris/push-receiver@4.4.0":
+  version "4.4.0"
+  resolved "https://registry.yarnpkg.com/@eneris/push-receiver/-/push-receiver-4.4.0.tgz#85b01d85b32500f8032acac822f47f4e27a29bb0"
+  integrity sha512-53ZYUV92Glt1+igZH1HjJI5ATHA96EmFd6U9XW9dNnzS5gv/DKoNbU0MAJ+FXnTNTKdaqXwAxyFBeOMdKEk+Pg==
   dependencies:
     http_ece "^1.2.1"
     jsonwebtoken "^9.0.2"

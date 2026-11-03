@@ -13,6 +13,9 @@
     "ring-client-api": "^13.0.2",
     "rxjs": "^7.8.2"
   },
+  "resolutions": {
+    "@eneris/push-receiver": "4.4.0"
+  },
   "devDependencies": {
     "@types/node": "^22.15.21",
     "dotenv": "^17.2.1",
