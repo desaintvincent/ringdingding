@@ -6,6 +6,23 @@ Goal:
 - Run single entrypoint `make dev` (`src/index.ts`) to listen to camera events (motion, ding) and automatically record live video clips to disk (`output/recordings/`).
 - All other experimental features (web viewer, manual record CLI, continuous segmented stream) have been removed.
 
+## Target Platform: Raspberry Pi 4B (8 GB RAM)
+- Hardware: Raspberry Pi 4B, 8 GB RAM, BCM2711 quad-core Cortex-A72 (ARM64).
+- OS: Raspberry Pi OS 64-bit (Debian-based).
+- Runtime: native Node.js 20+ and Yarn 1.22.22, ffmpeg at `/usr/bin/ffmpeg`. No Docker.
+- Resource budget: Node daemon ~100-150 MB RAM; one ffmpeg `libx264` transcode ~1-1.5 CPU cores. Concurrent recordings are serialized per camera, so the Pi stays well within 8 GB RAM and 4 cores.
+- Storage: external USB drive only (see Storage rules). No network share (Samba/NFS) is part of the project; clips are accessed directly on the drive.
+- Execution: `make dev` (foreground) or `make start` / `make logs` / `make stop` (background via `setsid`, PID in `app.pid`, output in `app.log`).
+
+## Technical Choices & Rationale
+- **Zero subscription**: captures rely only on push notifications (`PushNotificationAction.Motion` / `Ding`) triggering a live SIP stream. Cloud recording (`getRecordingUrl`) is intentionally absent, so no Ring Protect plan is required.
+- **No continuous stream**: the camera is battery-powered. A 24/7 SIP stream drains the battery in ~3-4 h and hits Ring SIP timeouts. Consequence: no pre-roll; recording starts ~2-3 s after the event.
+- **Software transcoding (`libx264`)**: `camera.recordToFile()` copies RTP packets (`-vcodec copy`) and starts mid-GOP, producing green/corrupted leading frames. Transcoding with `-preset veryfast -tune zerolatency` yields clean clips. Hardware encoders (`omx`, `h264_v4l2m2m`) are not used: deprecated on Pi OS and not needed given CPU headroom.
+- **External USB storage**: MicroSD cards wear out quickly under continuous video writes. `RECORDINGS_DIR` must point to a USB drive; never the MicroSD card.
+- **FIFO retention**: free space is kept above `MIN_FREE_DISK_GB` by deleting the oldest `.mp4` clips (`cleanOldRecordings`), run before each recording and every 10 minutes.
+- **Refresh token persistence**: Ring rotates the refresh token on use. `ringClient.ts` listens to `onRefreshTokenUpdated` and `config.ts::persistRefreshToken` rewrites `.env`, so the daemon survives restarts without re-auth. `.env` must be writable by the daemon user.
+- **Concurrency**: Ring allows one live SIP stream per camera. The `activeRecordings` Set in `events.ts` skips overlapping triggers.
+
 ## Subscription & Recording Strategy (PERMANENT INVARIANT)
 
 ### Exclusive Live Recording (`RECORDING_MODE=live`)
