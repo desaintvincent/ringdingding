@@ -1,20 +1,18 @@
 import { resolve } from "node:path";
+import { syncFilesystem } from "./db.js";
 import { createRingApi } from "./ringClient.js";
 import { subscribeToEvents } from "./events.js";
 import { logEvent } from "./logger.js";
 import { assertStorageAvailable, cleanOldRecordings, getDiskSpace } from "./storage.js";
-import {
-  setCamerasList,
-  setRingConnected,
-  setStorageInfo,
-  startHealthServer,
-} from "./health.js";
+import { setCamerasList, setRingConnected, setStorageInfo } from "./health.js";
+import { startServer } from "./server.js";
 
 const recordingsDir = resolve(
   process.env.RECORDINGS_DIR ?? resolve(process.cwd(), "output", "recordings")
 );
 const minFreeDiskGb = Number(process.env.MIN_FREE_DISK_GB ?? 5);
 const healthPort = Number(process.env.HEALTH_PORT ?? 3000);
+const clientDir = resolve(process.cwd(), "client", "dist");
 
 async function main(): Promise<void> {
   await logEvent(`checking storage path: ${recordingsDir}...`);
@@ -30,11 +28,19 @@ async function main(): Promise<void> {
     percentFree: diskSpace.percentFree,
   });
 
-  startHealthServer(healthPort);
+  startServer({ port: healthPort, recordingsDir, clientDir });
+
+  void syncFilesystem(recordingsDir);
+
+  if (process.env.RING_DISABLED === "true") {
+    await logEvent("ring disabled: serving recordings only");
+    return;
+  }
 
   setInterval(() => {
     void (async () => {
       await cleanOldRecordings(recordingsDir, minFreeDiskGb);
+      await syncFilesystem(recordingsDir);
       const updatedSpace = await getDiskSpace(recordingsDir).catch(() => null);
       if (updatedSpace) {
         setStorageInfo({

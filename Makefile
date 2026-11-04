@@ -1,7 +1,8 @@
-.PHONY: install auth dev select-disk typecheck clean start logs stop
+.PHONY: install auth dev dev-mock dev-web dev-web-pi build-web select-disk typecheck clean start logs stop
 
 install:
 	yarn install
+	yarn --cwd client install
 
 auth:
 	yarn ring-auth-cli
@@ -9,13 +10,25 @@ auth:
 dev:
 	yarn dev
 
+dev-mock:
+	yarn dev:mock
+
+dev-web:
+	yarn dev:web
+
+dev-web-pi:
+	yarn dev:web:pi
+
+build-web:
+	yarn build:web
+
 select-disk:
 	yarn select-disk
 
 typecheck:
 	yarn typecheck
 
-start:
+start: build-web
 	@if [ -f app.pid ] && kill -0 -- -$$(cat app.pid) 2>/dev/null; then \
 		echo "L'application est déjà lancée."; \
 	else \

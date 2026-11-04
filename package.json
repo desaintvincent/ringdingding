@@ -6,10 +6,15 @@
   "scripts": {
     "dev": "DEBUG=ring* tsx src/index.ts",
     "start": "DEBUG=ring* tsx src/index.ts",
+    "dev:mock": "RING_DISABLED=true tsx watch src/index.ts",
+    "dev:web": "yarn --cwd client dev",
+    "dev:web:pi": "VITE_API_TARGET=http://raspberrypi4.local:3000 yarn --cwd client dev",
+    "build:web": "yarn --cwd client build",
     "select-disk": "tsx scripts/selectDisk.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && yarn --cwd client typecheck"
   },
   "dependencies": {
+    "postgres": "^4.0.0",
     "ring-client-api": "^13.0.2",
     "rxjs": "^7.8.2"
   },

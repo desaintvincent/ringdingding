@@ -1,6 +1,3 @@
-import http from "node:http";
-import { logEvent } from "./logger.js";
-
 export interface HealthState {
   status: "ok" | "degraded";
   uptimeSeconds: number;
@@ -71,40 +68,5 @@ export function getHealthPayload(): HealthState {
     activeRecordingsCount: state.activeRecordingsCount,
     cameras: state.cameras,
     storage: state.storage,
-  };
-}
-
-export function startHealthServer(port: number): { stop: () => void } | null {
-  if (port <= 0) {
-    return null;
-  }
-
-  const server = http.createServer((req, res) => {
-    const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
-
-    if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/")) {
-      const payload = getHealthPayload();
-      const statusCode = payload.status === "ok" ? 200 : 503;
-
-      res.writeHead(statusCode, {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-cache",
-      });
-      res.end(JSON.stringify(payload, null, 2));
-      return;
-    }
-
-    res.writeHead(404, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ error: "Not found" }));
-  });
-
-  server.listen(port, () => {
-    void logEvent(`health server listening at http://localhost:${port}/health`);
-  });
-
-  return {
-    stop: () => {
-      server.close();
-    },
   };
 }

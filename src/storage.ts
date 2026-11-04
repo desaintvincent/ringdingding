@@ -1,5 +1,6 @@
 import { mkdir, readdir, stat, statfs, unlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { deleteRecording } from "./db.js";
 import { logEvent } from "./logger.js";
 
 export interface DiskSpaceInfo {
@@ -74,6 +75,7 @@ export async function cleanOldRecordings(dir: string, minFreeGb = 5): Promise<nu
   for (const file of fileStats) {
     try {
       await unlink(file.path);
+      await deleteRecording(file.name);
       deletedCount++;
       freedBytes += file.size;
 

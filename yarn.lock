@@ -945,6 +945,11 @@ pick-port@^2.1.0:
   dependencies:
     debug "^4.4.3"
 
+postgres@^4.0.0:
+  version "4.0.0"
+  resolved "https://registry.yarnpkg.com/postgres/-/postgres-4.0.0.tgz#f16bb1fd6842ae5e4f2e4b1dec2b61895bc2f852"
+  integrity sha512-kBh8qXtcvvIAc00DftQyOxz7M/3Zxww1tRMXZPLzipNXXl5PIzHml+9zB3Mrge2U8ldc0WF1ZdLp1iYQi7Kh3A==
+
 protobufjs@^7.4.0:
   version "7.6.6"
   resolved "https://registry.yarnpkg.com/protobufjs/-/protobufjs-7.6.6.tgz#7a3923e8e32b0ee2ff689f8eed6e455c090ac67e"

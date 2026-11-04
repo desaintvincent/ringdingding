@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { distinctUntilChanged, firstValueFrom, skip } from "rxjs";
 import { PushNotificationAction } from "ring-client-api";
 import type { Location, RingCamera } from "ring-client-api";
+import { upsertRecording } from "./db.js";
 import { logEvent } from "./logger.js";
 import { cleanOldRecordings, getDiskSpace } from "./storage.js";
 import {
@@ -73,6 +74,7 @@ async function recordLive(camera: RingCamera, actionName: string): Promise<void>
 
     const { size } = await stat(outputPath);
     await logEvent(`recording saved: ${outputPath} (${size} bytes)`);
+    await upsertRecording(recordingsDir, filename);
 
     const space = await getDiskSpace(recordingsDir).catch(() => null);
     if (space) {

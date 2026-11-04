@@ -7,6 +7,7 @@ dotenv.config();
 const envPath = resolve(process.cwd(), ".env");
 
 export const ringRefreshToken = process.env.RING_REFRESH_TOKEN;
+export const databaseUrl = process.env.DATABASE_URL;
 
 export async function persistRefreshToken(oldToken: string | undefined, newToken: string): Promise<void> {
   const current = await readFile(envPath, "utf8").catch(() => "");
