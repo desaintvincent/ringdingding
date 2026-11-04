@@ -16,20 +16,20 @@ typecheck:
 	yarn typecheck
 
 start:
-	@if [ -f app.pid ] && kill -0 $$(cat app.pid) 2>/dev/null; then \
-		echo "L'application est déjà lancée (PID $$(cat app.pid))."; \
+	@if [ -f app.pid ] && kill -0 -- -$$(cat app.pid) 2>/dev/null; then \
+		echo "L'application est déjà lancée."; \
 	else \
-		nohup yarn start > app.log 2>&1 < /dev/null & echo $$! > app.pid; \
-		echo "Application lancée (PID $$(cat app.pid))."; \
+		setsid sh -c 'exec yarn start' > app.log 2>&1 < /dev/null & echo $$! > app.pid; \
+		echo "Démarrage demandé (PID $$(cat app.pid))."; \
 	fi
 
 logs:
 	tail -f app.log
 
 stop:
-	@if [ -f app.pid ] && kill -0 $$(cat app.pid) 2>/dev/null; then \
-		kill $$(cat app.pid) && rm app.pid; \
-		echo "Application arrêtée."; \
+	@if [ -f app.pid ] && kill -0 -- -$$(cat app.pid) 2>/dev/null; then \
+		kill -- -$$(cat app.pid) && rm app.pid; \
+		echo "Arrêt demandé."; \
 	else \
 		echo "L'application n'est pas lancée."; \
 		rm -f app.pid; \
