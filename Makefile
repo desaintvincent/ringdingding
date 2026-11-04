@@ -2,6 +2,8 @@
 
 install:
 	yarn install
+
+install-client:
 	yarn --cwd client install
 
 auth:
@@ -28,7 +30,11 @@ select-disk:
 typecheck:
 	yarn typecheck
 
-start: build-web
+start:
+	@if [ ! -d "client/dist" ]; then \
+		echo "Erreur: client/dist absent. Lance 'make build-web' d'abord."; \
+		exit 1; \
+	fi
 	@if [ -f app.pid ] && kill -0 -- -$$(cat app.pid) 2>/dev/null; then \
 		echo "L'application est déjà lancée."; \
 	else \
