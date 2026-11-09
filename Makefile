@@ -35,7 +35,7 @@ start:
 		echo "Erreur: client/dist absent. Lance 'make build-web' d'abord."; \
 		exit 1; \
 	fi
-	@if [ -f app.pid ] && kill -0 -- -$$(cat app.pid) 2>/dev/null; then \
+	@if [ -f app.pid ] && kill -0 -$$(cat app.pid) 2>/dev/null; then \
 		echo "L'application est déjà lancée."; \
 	else \
 		setsid sh -c 'exec yarn start' > app.log 2>&1 < /dev/null & echo $$! > app.pid; \
@@ -46,7 +46,7 @@ logs:
 	tail -f app.log
 
 stop:
-	@if [ -f app.pid ] && kill -0 -- -$$(cat app.pid) 2>/dev/null; then \
+	@if [ -f app.pid ] && kill -0 -$$(cat app.pid) 2>/dev/null; then \
 		kill -- -$$(cat app.pid) && rm app.pid; \
 		echo "Arrêt demandé."; \
 	else \

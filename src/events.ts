@@ -1,6 +1,6 @@
 import { mkdir, stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import { distinctUntilChanged, firstValueFrom, skip } from "rxjs";
+import { distinctUntilChanged, firstValueFrom, skip, take } from "rxjs";
 import { PushNotificationAction } from "ring-client-api";
 import type { Location, RingCamera } from "ring-client-api";
 import { upsertRecording } from "./db.js";
@@ -18,7 +18,31 @@ const recordingsDir = resolve(
 );
 const recordDuration = Number(process.env.RECORD_DURATION ?? 20);
 const minFreeDiskGb = Number(process.env.MIN_FREE_DISK_GB ?? 5);
+const keyFrameRequestIntervalMs = 1000;
+const keyFrameRequestMaxAttempts = 8;
 const activeRecordings = new Set<number>();
+
+type LiveCall = Awaited<ReturnType<RingCamera["streamVideo"]>>;
+
+function requestKeyFramesAtStart(call: LiveCall): void {
+  let attempts = 0;
+  const timer = setInterval(() => {
+    attempts += 1;
+    call.requestKeyFrame();
+    if (attempts >= keyFrameRequestMaxAttempts) {
+      clearInterval(timer);
+    }
+  }, keyFrameRequestIntervalMs);
+
+  call.onCallEnded.pipe(take(1)).subscribe(() => {
+    clearInterval(timer);
+  });
+}
+
+function getPushAgeMs(triggeredAt: number): number {
+  const triggeredAtMs = triggeredAt < 1e12 ? triggeredAt * 1000 : triggeredAt;
+  return Date.now() - triggeredAtMs;
+}
 
 function sanitizeName(name: string): string {
   return name.normalize("NFC").replace(/[^\p{L}\p{N}_-]/gu, "_");
@@ -45,13 +69,17 @@ async function recordLive(camera: RingCamera, actionName: string): Promise<void>
   setActiveRecordingsCount(activeRecordings.size);
 
   try {
-    await cleanOldRecordings(recordingsDir, minFreeDiskGb);
+    const startedAt = Date.now();
+    const cleanupPromise = cleanOldRecordings(recordingsDir, minFreeDiskGb).catch((err: unknown) => {
+      const message = err instanceof Error ? err.message : String(err);
+      return logEvent(`error cleaning old recordings: ${message}`);
+    });
     await mkdir(recordingsDir, { recursive: true });
 
     const filename = `${formatTimestamp()}_${sanitizeName(camera.name)}_${actionName}.mp4`;
     const outputPath = resolve(recordingsDir, filename);
 
-    await logEvent(`recording live ${camera.name} (${actionName}) for ${recordDuration}s to ${outputPath}`);
+    void logEvent(`recording live ${camera.name} (${actionName}) for ${recordDuration}s to ${outputPath}`);
 
     const call = await camera.streamVideo({
       video: [
@@ -70,7 +98,14 @@ async function recordLive(camera: RingCamera, actionName: string): Promise<void>
       ],
     });
 
+    void logEvent(`live call ready for ${camera.name} after ${Date.now() - startedAt}ms`);
+    call.onVideoRtp.pipe(take(1)).subscribe(() => {
+      void logEvent(`first video packet for ${camera.name} after ${Date.now() - startedAt}ms`);
+    });
+    requestKeyFramesAtStart(call);
+
     await firstValueFrom(call.onCallEnded);
+    await cleanupPromise;
 
     const { size } = await stat(outputPath);
     await logEvent(`recording saved: ${outputPath} (${size} bytes)`);
@@ -112,6 +147,10 @@ export function subscribeToEvents(locations: Location[], cameras: RingCamera[]):
 
       const action = notification.android_config.category;
       const dingId = notification.data?.event?.ding?.id;
+      const triggeredAt = notification.analytics?.triggered_at;
+      if (typeof triggeredAt === "number") {
+        void logEvent(`${camera.name} push age ${getPushAgeMs(triggeredAt)}ms`);
+      }
 
       if (action === PushNotificationAction.Motion) {
         void logEvent(`${camera.name} motion detected${dingId ? ` (${dingId})` : ""}`);

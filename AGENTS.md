@@ -38,6 +38,8 @@ Goal:
 ### Live Transcoding Standard
 - Do NOT use `camera.recordToFile()` directly because it uses `-vcodec copy` from RTP packets, which starts mid-GOP and causes macroblock corruption/green glitch on leading frames.
 - Always transcode through `camera.streamVideo({ video: ["-vcodec", "libx264", "-preset", "veryfast", "-tune", "zerolatency"], output: ["-t", duration, "-y", outputPath] })`.
+- Delayed video start (video `start_time` > 0 while audio starts at 0) comes from ffmpeg waiting for the first keyframe. `recordLive` calls `call.requestKeyFrame()` every 1 s for the first 8 s to shorten that wait.
+- `recordLive` does not block the stream start on disk cleanup (runs in parallel) and logs latency phases in `logs/events.log`: `push age`, `live call ready`, `first video packet`.
 - File naming format: `output/recordings/YYYY-MM-DD_HH-mm-ss_<camera>_<action>.mp4`.
 - Concurrency: Ring hardware supports only ONE active SIP live stream per camera at any time. The `activeRecordings` Set prevents session collisions.
 
