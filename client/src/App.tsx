@@ -5,7 +5,7 @@ import { RecordingList } from "./components/RecordingList";
 import { SystemStatus } from "./components/SystemStatus";
 import { Timeline } from "./components/Timeline";
 import { VideoPlayer } from "./components/VideoPlayer";
-import { formatCameraName, formatLocalDay } from "./format";
+import { cameraKey, formatCameraName, formatLocalDay } from "./format";
 import type { Recording, RecordingDay, SystemInfo } from "./types";
 
 const systemRefreshMs = 15000;
@@ -66,8 +66,14 @@ export function App() {
   }, [selectedDate]);
 
   const cameras = useMemo(
-    () => [...new Set(recordings.map((recording) => recording.camera))].sort(),
-    [recordings]
+    () =>
+      [
+        ...new Set([
+          ...(system?.cameras ?? []).map((camera) => cameraKey(camera.name)),
+          ...recordings.map((recording) => recording.camera),
+        ]),
+      ].sort(),
+    [system, recordings]
   );
 
   const visibleRecordings = useMemo(
@@ -102,6 +108,7 @@ export function App() {
       <Timeline
         recordings={visibleRecordings}
         cameras={cameras}
+        lanes={cameraFilter ? [cameraFilter] : cameras}
         selectedFilename={selected?.filename ?? null}
         onSelect={setSelected}
       />

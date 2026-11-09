@@ -1,7 +1,8 @@
 node_modules
 dist
-!client/dist
 .env
 .env.local
 output/
 logs/
+app.log
+app.pid

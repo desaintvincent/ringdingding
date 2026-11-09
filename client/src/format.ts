@@ -35,6 +35,10 @@ export function formatCameraName(camera: string): string {
   return camera.replace(/_/g, " ");
 }
 
+export function cameraKey(name: string): string {
+  return name.normalize("NFC").replace(/[^\p{L}\p{N}_-]/gu, "_");
+}
+
 export function secondsOfDay(timestamp: string): number {
   const date = new Date(timestamp);
   return date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds();

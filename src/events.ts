@@ -21,7 +21,7 @@ const minFreeDiskGb = Number(process.env.MIN_FREE_DISK_GB ?? 5);
 const activeRecordings = new Set<number>();
 
 function sanitizeName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9_-]/g, "_");
+  return name.normalize("NFC").replace(/[^\p{L}\p{N}_-]/gu, "_");
 }
 
 function formatTimestamp(date = new Date()): string {
