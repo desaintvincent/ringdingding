@@ -1,4 +1,4 @@
-.PHONY: install auth dev dev-mock dev-web dev-web-pi build-web select-disk typecheck clean start logs stop
+.PHONY: install auth dev dev-mock dev-web dev-web-pi build-web select-disk typecheck clean start restart logs stop
 
 install:
 	yarn install
@@ -31,8 +31,8 @@ typecheck:
 	yarn typecheck
 
 start:
-	@if [ ! -d "client/dist" ]; then \
-		echo "Erreur: client/dist absent. Lance 'make build-web' d'abord."; \
+	@if [ ! -f "client/dist/index.html" ]; then \
+		echo "Erreur: client/dist/index.html absent. Lance 'make build-web' d'abord."; \
 		exit 1; \
 	fi
 	@if [ -f app.pid ] && kill -0 -$$(cat app.pid) 2>/dev/null; then \
@@ -44,6 +44,10 @@ start:
 
 logs:
 	tail -f app.log
+
+restart: stop
+	@sleep 2
+	@$(MAKE) --no-print-directory start
 
 stop:
 	@if [ -f app.pid ] && kill -0 -$$(cat app.pid) 2>/dev/null; then \

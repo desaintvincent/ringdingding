@@ -114,6 +114,7 @@ Background:
 make start     # starts in background, PID in app.pid, output in app.log
 make logs      # follow app.log
 make stop      # stops the process group
+make restart   # stop then start
 ```
 
 Other commands: `make typecheck` (runs `tsc --noEmit`), `make clean` (removes `node_modules`, `dist`, `output`, `logs`).

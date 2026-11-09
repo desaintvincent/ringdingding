@@ -12,7 +12,7 @@ Goal:
 - Runtime: native Node.js 20+ and Yarn 1.22.22, ffmpeg at `/usr/bin/ffmpeg`. No Docker.
 - Resource budget: Node daemon ~100-150 MB RAM; one ffmpeg `libx264` transcode ~1-1.5 CPU cores. Concurrent recordings are serialized per camera, so the Pi stays well within 8 GB RAM and 4 cores.
 - Storage: external USB drive only (see Storage rules). No network share (Samba/NFS) is part of the project; clips are accessed directly on the drive.
-- Execution: `make dev` (foreground) or `make start` / `make logs` / `make stop` (background via `setsid`, PID in `app.pid`, output in `app.log`).
+- Execution: `make dev` (foreground) or `make start` / `make logs` / `make stop` / `make restart` (background via `setsid`, PID in `app.pid`, output in `app.log`).
 
 ## Technical Choices & Rationale
 - **Zero subscription**: captures rely only on push notifications (`PushNotificationAction.Motion` / `Ding`) triggering a live SIP stream. Cloud recording (`getRecordingUrl`) is intentionally absent, so no Ring Protect plan is required.
