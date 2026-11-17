@@ -47,6 +47,7 @@ Goal:
 - `RECORDINGS_DIR`: Target path for video files (default: `./output/recordings`). Configure via `make select-disk`.
 - `MIN_FREE_DISK_GB`: Minimum free disk space in GB before automated FIFO retention deletes oldest clips (default: `5`).
 - `HEALTH_PORT`: HTTP port for `/health` endpoint (default: `3000`, `0` to disable).
+- `HTTP_HOST`: HTTP bind address (default: empty = all interfaces; `127.0.0.1` = reachable only from localhost / `tailscale serve`).
 - `RECORD_DURATION`: Clip duration in seconds for live stream recordings (default: `20`).
 - `DEBUG`: Must include `ring*` (`DEBUG=ring*`) so `ring-client-api` and ffmpeg errors are visible in console.
 
@@ -55,6 +56,7 @@ Goal:
 - **Startup Storage Probe**: `src/storage.ts::assertStorageAvailable` verifies path write access and tests capacity before initializing RingApi. Fails immediately if unwritable or <100MB free.
 - **Automated FIFO Retention**: `src/storage.ts::cleanOldRecordings` scans for `.mp4` clips, sorts ascending by modification time, and prunes oldest clips until free space exceeds `MIN_FREE_DISK_GB`. Invoked before each live recording and every 10 minutes.
 - **Health Check (`/health`)**: `src/health.ts` exposes real-time JSON metrics (`ringConnected`, `uptimeSeconds`, `storage` free/total, `cameras`, `activeRecordingsCount`). Returns 200 (`status: "ok"`) or 503 (`status: "degraded"` if disconnected or <1GB free).
+- **Remote Access**: the web app has no authentication and serves plain HTTP. Remote access is only via Tailscale (`tailscale serve`, HTTPS, tailnet-only). Never use `tailscale funnel` or router port forwarding. Step-by-step guide: `docs/remote-access.md`.
 
 ## Architecture & Key Files
 - `src/index.ts`: Application entry point. Validates storage on startup, launches health server, initializes RingApi, starts event listener and 10-minute cleanup timer.

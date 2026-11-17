@@ -8,6 +8,7 @@ import { logEvent } from "./logger.js";
 
 export interface ServerOptions {
   port: number;
+  host?: string;
   recordingsDir: string;
   clientDir: string;
 }
@@ -187,9 +188,15 @@ export function startServer(options: ServerOptions): { stop: () => void } | null
     });
   });
 
-  server.listen(options.port, () => {
-    void logEvent(`server listening at http://localhost:${options.port}`);
-  });
+  const onListening = (): void => {
+    void logEvent(`server listening at http://${options.host ?? "localhost"}:${options.port}`);
+  };
+
+  if (options.host) {
+    server.listen(options.port, options.host, onListening);
+  } else {
+    server.listen(options.port, onListening);
+  }
 
   return {
     stop: () => {

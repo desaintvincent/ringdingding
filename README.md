@@ -88,6 +88,7 @@ Set `FFMPEG_PATH` in `.env` only if ffmpeg is installed elsewhere.
 | `MIN_FREE_DISK_GB` | `5` | Free space threshold for FIFO cleanup |
 | `RECORD_DURATION` | `20` | Clip length in seconds |
 | `HEALTH_PORT` | `3000` | `/health` port, `0` disables it |
+| `HTTP_HOST` | empty (all interfaces) | Bind address; `127.0.0.1` = reachable only from localhost / `tailscale serve` |
 | `FFMPEG_PATH` | `/usr/bin/ffmpeg` | ffmpeg binary |
 | `DEBUG` | `ring*` | Shows ring-client-api and ffmpeg errors (set in the `dev`/`start` scripts) |
 
@@ -129,3 +130,9 @@ Other commands: `make typecheck` (runs `tsc --noEmit`), `make clean` (removes `n
 - `storage`: `path`, `freeGb`, `totalGb`, `percentFree`
 
 Startup storage probe: `make dev` aborts before connecting to Ring if the drive is unwritable or full.
+
+## Remote Access
+
+The web app has no authentication and serves plain HTTP: never expose it to the Internet. Access it remotely only through Tailscale (`tailscale serve`, HTTPS, tailnet-only). Never use `tailscale funnel` or router port forwarding.
+
+Step-by-step guide (Raspberry Pi + phone): [docs/remote-access.md](docs/remote-access.md).

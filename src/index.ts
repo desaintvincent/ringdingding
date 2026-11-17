@@ -12,6 +12,7 @@ const recordingsDir = resolve(
 );
 const minFreeDiskGb = Number(process.env.MIN_FREE_DISK_GB ?? 5);
 const healthPort = Number(process.env.HEALTH_PORT ?? 3000);
+const httpHost = process.env.HTTP_HOST || undefined;
 const clientDir = resolve(process.cwd(), "client", "dist");
 
 async function main(): Promise<void> {
@@ -28,7 +29,7 @@ async function main(): Promise<void> {
     percentFree: diskSpace.percentFree,
   });
 
-  startServer({ port: healthPort, recordingsDir, clientDir });
+  startServer({ port: healthPort, host: httpHost, recordingsDir, clientDir });
 
   void syncFilesystem(recordingsDir);
 
