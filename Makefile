@@ -1,7 +1,8 @@
-.PHONY: install auth dev dev-mock dev-web dev-web-pi build-web select-disk typecheck clean start restart logs stop
+.PHONY: install install-client auth dev dev-mock dev-web dev-web-pi build-web select-disk mount-disk install-service typecheck clean start restart logs stop
 
 install:
 	yarn install
+	yarn --cwd client install
 
 install-client:
 	yarn --cwd client install
@@ -26,6 +27,12 @@ build-web:
 
 select-disk:
 	yarn select-disk
+
+mount-disk:
+	@bash scripts/mount-disk.sh $(DEVICE)
+
+install-service:
+	@bash scripts/install-service.sh
 
 typecheck:
 	yarn typecheck

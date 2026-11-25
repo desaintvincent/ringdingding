@@ -34,50 +34,23 @@ Module overview:
 | `src/config.ts` | `.env` loading and refresh token rewrite |
 | `src/logger.ts` | Logs to console and `logs/events.log` |
 | `scripts/selectDisk.ts` | Interactive USB drive selection |
+| `scripts/mount-disk.sh` | Fstab mount of the USB partition (`make mount-disk`) |
+| `scripts/install-service.sh` | systemd `ringdingding.service` install (`make install-service`) |
 
-## Hardware & Prerequisites
+## Installation
 
-- Raspberry Pi 4B, 8 GB RAM
-- Raspberry Pi OS 64-bit
-- External USB drive (formatted, mounted, writable)
-- Node.js 20 or newer
-- Yarn 1.22.22
-- ffmpeg at `/usr/bin/ffmpeg`
-- A Ring account with cameras (no subscription required)
+Prerequisites: Raspberry Pi 4B, Raspberry Pi OS 64-bit, Node.js 20+, Yarn 1.22.22, ffmpeg, a USB drive.
 
-Install system packages:
+Full step-by-step guide from a blank Raspberry Pi OS Lite: [docs/raspberry-pi.md](docs/raspberry-pi.md).
 
 ```bash
-sudo apt update && sudo apt install -y ffmpeg
-which ffmpeg   # expected: /usr/bin/ffmpeg
+make install          # dependencies (daemon + web client)
+make auth             # Ring token, paste it in .env
+make mount-disk       # USB drive in /etc/fstab
+make select-disk      # sets RECORDINGS_DIR
+make build-web
+make install-service  # systemd service, starts at boot
 ```
-
-Set `FFMPEG_PATH` in `.env` only if ffmpeg is installed elsewhere.
-
-## Installation & Setup
-
-1. Install dependencies:
-   ```bash
-   make install
-   ```
-2. Obtain a refresh token (interactive: email, password, 2FA):
-   ```bash
-   make auth
-   ```
-3. Copy the printed token into `.env`:
-   ```
-   RING_REFRESH_TOKEN=...
-   ```
-4. Select the USB drive. This writes `RECORDINGS_DIR` to `.env`:
-   ```bash
-   make select-disk
-   ```
-5. Start the daemon:
-   ```bash
-   make dev
-   ```
-
-`.env` is gitignored. Only run `make auth` once: the token is renewed automatically afterwards. The daemon must be able to write `.env`.
 
 ## Configuration (`.env`)
 
@@ -93,31 +66,13 @@ Set `FFMPEG_PATH` in `.env` only if ffmpeg is installed elsewhere.
 
 Clip filenames: `YYYY-MM-DD_HH-mm-ss_<camera>_<motion|ding|event>.mp4`.
 
-## Storage Configuration
+## Storage & Daemon
 
-- `make select-disk` lists mounted `/dev/*` drives, checks write access, and saves `RECORDINGS_DIR=<mount>/recordings`. Custom paths are also accepted.
-- On startup, `make dev` fails if the path is not writable or has less than 100 MB free.
-- Retention: when free space is below `MIN_FREE_DISK_GB`, the oldest `.mp4` clips are deleted. Cleanup runs before each recording and every 10 minutes.
-- Access recordings directly on the USB drive. No network share is provided.
-
-## Daemon Management
-
-Foreground (logs in the terminal):
-
-```bash
-make dev
-```
-
-Background:
-
-```bash
-make start     # starts in background, PID in app.pid, output in app.log
-make logs      # follow app.log
-make stop      # stops the process group
-make restart   # stop then start
-```
-
-Other commands: `make typecheck` (runs `tsc --noEmit`), `make clean` (removes `node_modules`, `dist`, `output`, `logs`).
+- On startup, the daemon fails if `RECORDINGS_DIR` is not writable or has less than 100 MB free.
+- Retention: below `MIN_FREE_DISK_GB`, the oldest `.mp4` clips are deleted (before each recording and every 10 minutes).
+- Production: systemd service `ringdingding` (`make install-service`). Logs: `journalctl -fu ringdingding`.
+- Manual, without service: `make start` / `logs` / `stop` / `restart`. Never run it alongside the service.
+- Other: `make typecheck`, `make clean`.
 
 ## Health Monitoring
 
@@ -127,5 +82,3 @@ Other commands: `make typecheck` (runs `tsc --noEmit`), `make clean` (removes `n
 - `ringConnected`, `uptimeSeconds`, `lastEventAt`, `activeRecordingsCount`
 - `cameras`: registered camera ids and names
 - `storage`: `path`, `freeGb`, `totalGb`, `percentFree`
-
-Startup storage probe: `make dev` aborts before connecting to Ring if the drive is unwritable or full.

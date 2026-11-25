@@ -12,7 +12,7 @@ Goal:
 - Runtime: native Node.js 20+ and Yarn 1.22.22, ffmpeg at `/usr/bin/ffmpeg`. No Docker.
 - Resource budget: Node daemon ~100-150 MB RAM; one ffmpeg `libx264` transcode ~1-1.5 CPU cores. Concurrent recordings are serialized per camera, so the Pi stays well within 8 GB RAM and 4 cores.
 - Storage: external USB drive only (see Storage rules). No network share (Samba/NFS) is part of the project; clips are accessed directly on the drive.
-- Execution: `make dev` (foreground) or `make start` / `make logs` / `make stop` / `make restart` (background via `setsid`, PID in `app.pid`, output in `app.log`).
+- Execution: production runs as systemd service `ringdingding.service` (installed by `make install-service`, starts at boot, `Restart=always`, waits for the recordings mount via `RequiresMountsFor`). Manual: `make dev` (foreground) or `make start` / `make logs` / `make stop` / `make restart` (background via `setsid`, PID in `app.pid`, output in `app.log`). Never run manual and service at the same time (port 3000, Ring session).
 
 ## Technical Choices & Rationale
 - **Zero subscription**: captures rely only on push notifications (`PushNotificationAction.Motion` / `Ding`) triggering a live SIP stream. Cloud recording (`getRecordingUrl`) is intentionally absent, so no Ring Protect plan is required.
@@ -52,6 +52,8 @@ Goal:
 
 ## Storage & Raspberry Pi Operations
 - **Interactive Drive Selection**: `make select-disk` discovers mounted USB/block storage, verifies write access, and writes `RECORDINGS_DIR` to `.env`.
+- **Fstab mount**: `make mount-disk` (`scripts/mount-disk.sh`) adds an idempotent `/etc/fstab` line (`nofail`, uid/gid for vfat/exfat/ntfs, backup `/etc/fstab.bak`), mounts `/mnt/disque` and tests writes. Guard: `chattr +i` is set on the empty mount point before mounting, so a missing drive cannot write clips to the SD card.
+- **Boot service**: `make install-service` (`scripts/install-service.sh`) writes `/etc/systemd/system/ringdingding.service`. Refuses if `RECORDINGS_DIR` resolves to the root filesystem, or if `.env` token, `client/dist` or `yarn`/`node` are missing.
 - **Startup Storage Probe**: `src/storage.ts::assertStorageAvailable` verifies path write access and tests capacity before initializing RingApi. Fails immediately if unwritable or <100MB free.
 - **Automated FIFO Retention**: `src/storage.ts::cleanOldRecordings` scans for `.mp4` clips, sorts ascending by modification time, and prunes oldest clips until free space exceeds `MIN_FREE_DISK_GB`. Invoked before each live recording and every 10 minutes.
 - **Health Check (`/health`)**: `src/health.ts` exposes real-time JSON metrics (`ringConnected`, `uptimeSeconds`, `storage` free/total, `cameras`, `activeRecordingsCount`). Returns 200 (`status: "ok"`) or 503 (`status: "degraded"` if disconnected or <1GB free).
@@ -62,6 +64,9 @@ Goal:
 - `src/storage.ts`: Disk space metrics via native `statfs`, startup write probe, and FIFO old clip retention.
 - `src/health.ts`: Zero-dependency HTTP server reporting daemon and Ring API health.
 - `scripts/selectDisk.ts`: Interactive CLI to list mounted storage drives and configure `RECORDINGS_DIR`.
+- `scripts/mount-disk.sh`: fstab mount of the USB partition (`make mount-disk`).
+- `scripts/install-service.sh`: installs and starts the systemd service `ringdingding.service` (`make install-service`).
+- `docs/raspberry-pi.md`: full setup guide from Raspberry Pi OS Lite.
 - `src/ringClient.ts`: RingApi instance factory wiring auto-refresh token persistence.
 - `src/config.ts`: Handles `.env` loading and rewrites rotated refresh tokens via `persistRefreshToken`.
 - `src/logger.ts`: Timestamped logging to console and `logs/events.log`.
