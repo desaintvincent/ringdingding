@@ -39,7 +39,7 @@ make auth
 nano .env
 ```
 
-`make auth` demande email, mot de passe et 2FA, puis affiche un token : le coller dans `RING_REFRESH_TOKEN`. `DATABASE_URL` est facultatif (vider ou supprimer la ligne).
+`make auth` demande email, mot de passe et 2FA, puis affiche un token : le coller dans `RING_REFRESH_TOKEN`. Postgres est facultatif et non installé par ce guide : `DATABASE_URL` reste commenté dans `.env`, les clips sont listés depuis le disque.
 
 Le token est réécrit automatiquement par l'app : `.env` doit rester inscriptible.
 
