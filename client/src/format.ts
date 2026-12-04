@@ -49,6 +49,45 @@ export function formatLocalDay(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+export function parseLocalDay(date: string): Date {
+  return new Date(`${date}T00:00`);
+}
+
+export function heatLevel(count: number): 0 | 1 | 2 | 3 | 4 {
+  if (count === 0) {
+    return 0;
+  }
+  if (count <= 3) {
+    return 1;
+  }
+  if (count <= 7) {
+    return 2;
+  }
+  if (count <= 11) {
+    return 3;
+  }
+  return 4;
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function formatDayTitle(date: string): string {
+  return capitalize(
+    parseLocalDay(date).toLocaleDateString("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    })
+  );
+}
+
+export function formatMonthTitle(month: Date): string {
+  return capitalize(month.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }));
+}
+
 const cameraColors = [
   "bg-sky-400",
   "bg-emerald-400",
